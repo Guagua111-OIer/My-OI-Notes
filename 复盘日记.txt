@@ -6746,3 +6746,89 @@ void init(int n) {
 }
 这样计算约束个数直接用 cnt[k] 即可。
 AC!
+
+---
+
+2026/11/19
+P5025 [SNOI2017] 炸弹
+给炸弹建树，[l, r] 存储一个区间。然后每次每个炸弹波及范围本质是炸弹向范围连边，于是在线段数上缩点，就得到了一个互相波及的图。每个强连通分量，一个炸弹爆炸后可以使整个块都爆炸，存储分量的波及范围 l[scc], r[scc]。按照反拓扑序更新每个连通分量爆炸后的实际连锁爆炸范围即可 AC.
+错误点：
+1. dfn low 等 tarjan 数组也要跟线段树对齐，四倍空间。
+2. l 要初始化成无穷大
+给部分重要代码
+1. SegTree
+struct SegTree {
+    int x, l, r;
+} t[2000005];
+
+struct Edge {
+    int u, v;
+};
+vector<Edge> e;
+
+void build(int u, int l, int r) {
+    t[u].l = l;
+    t[u].r = r;
+    if (l == r) {
+        t[u].x = l;
+        fd[l] = u;
+        return;
+    }
+    int mid = (l + r) >> 1;
+    build(ls, l, mid);
+    build(rs, mid + 1, r);
+    g[u].push_back(ls);
+    e.push_back({u, ls});
+    g[u].push_back(rs);
+    e.push_back({u, rs});
+}
+
+void con(int u, int l, int r, int x) { //x -> [l, r]
+    int L = t[u].l, R = t[u].r;
+    if (l <= L && R <= r) {
+        if (x != u) {
+            g[x].push_back(u);
+            e.push_back({x, u});
+        }
+        return;
+    }
+    if (l > R || r < L) return;
+    con(ls, l, r, x);
+    con(rs, l, r, x);
+}
+2. tarjan 扎口袋逻辑
+if (dfn[u] == low[u]) { //块顶
+    sccn++;
+    while (st[tp] != u) {
+        scc[st[tp]] = sccn;
+        l[sccn] = min(l[sccn], t[st[tp]].l);
+        r[sccn] = max(r[sccn], t[st[tp]].r);
+        tp--;
+    }
+    scc[u] = sccn;
+    l[sccn] = min(l[sccn], t[u].l);
+    r[sccn] = max(r[sccn], t[u].r);
+    tp--;
+}
+3. main
+memset(l, 0x3f, sizeof l);
+build(1, 1, n);
+for (int i = 1; i <= n; i++) {
+    int L = lower_bound(x + 1, x + n + 1, x[i] - ra[i]) - x;
+    int R = upper_bound(x + 1, x + n + 1, x[i] + ra[i]) - x - 1;
+    if (L <= R) con(1, L, R, fd[i]);
+}
+tarjan(1);
+for (Edge p : e) {
+    int u = p.u, v = p.v;
+    if (scc[u] != scc[v]) ng[scc[u]].push_back(scc[v]);
+}
+for (int i = 1; i <= sccn; i++) {
+    for (int v : ng[i]) {
+        l[i] = min(l[i], l[v]);
+        r[i] = max(r[i], r[v]);
+    }
+}
+int ans = 0;
+for (int i = 1; i <= n; i++) (ans += (r[scc[fd[i]]] - l[scc[fd[i]]] + 1) * i) %= mod;
+AC!
