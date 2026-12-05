@@ -6832,3 +6832,53 @@ for (int i = 1; i <= sccn; i++) {
 int ans = 0;
 for (int i = 1; i <= n; i++) (ans += (r[scc[fd[i]]] - l[scc[fd[i]]] + 1) * i) %= mod;
 AC!
+
+---
+
+2026/12/5
+P10242 [THUSC 2021] Emiya 家明天的饭
+SOS Dp.
+我们可以直接 O(nm) 预处理出对于菜品 j，有哪些人喜欢他（T[i]）。
+注意到 n <= 20，所以我们可以直接枚举最后留下哪些人。设 f[i][S] 表示如果最后留下集合 S 中的人，那么第 i 个人能最多留下多少红包。初始时令 f[i][S] = T[i] 中对应 a 的和，然后其他的状态要从超集转移，即 f[i][S] = max(f[i][S], f[i][S | (1 << j)])，其中 j 不在 S 中。最后答案就是 max(f[i][S])。
+SOS Dp 为什么可以保证不重复呢？核心在于固定了顺序，举个例子：
+1111 -> 1011
+     -> 1101 -> 1001
+这里的 1001 有两条转移路径，会把 1111 统计两遍，怎么办呢？我们固定转移只能从低位到高位依次填数，这样子 1111 转移到 1011 的时候就已经第 2 位了，不能再次转移到 1001，规避了重复。所以我们直接枚举每次转移考虑哪一位即可。
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cin >> n >> m;
+    for (int i = 1; i <= n; i++) {
+        for (int j = 1; j <= m; j++) {
+            cin >> a[i][j];
+            if (a[i][j] != -1) all[j] |= (1 << (i - 1));
+        }
+    }
+    //初始化
+    for (int i = 1; i <= n; i++) {
+        for (int j = 1; j <= m; j++) {
+            if (a[i][j] != -1) f[i][all[j]] += a[i][j];
+        }
+    }
+    //转移
+    for (int i = 1; i <= n; i++) { //遍历人
+        for (int j = 1; j <= n; j++) { //改变哪一位
+            for (int S = 0; S < (1 << n); S++) {
+                if (!(S & (1 << (j - 1)))) f[i][S] += f[i][S | (1 << (j - 1))];
+            }
+        }
+    }
+    //统计
+    int ans = 0;
+    for (int S = 0; S < (1 << n); S++) { //留下谁
+        int sum = 0;
+        for (int i = 1; i <= n; i++) {
+            if (S & (1 << (i - 1))) sum += f[i][S];
+        }
+        ans = max(ans, sum);
+    }
+    cout << ans;
+    return 0;
+}
+不开 long long 见祖宗。
+ 
