@@ -6882,3 +6882,12 @@ signed main() {
 }
 不开 long long 见祖宗。
 AC!
+
+---
+
+2026/12/6
+ABC487 D - Two stamps
+这道题是个诈骗题
+我们直接对 S 和 T 排序后用 t[1] - s[1], t[m] - s[n] 就可以唯一确定向量
+做完了
+AC!
