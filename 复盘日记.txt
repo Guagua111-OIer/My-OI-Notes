@@ -6986,3 +6986,94 @@ AC!
 > 当一个状态变量的转移只依赖于其他状态和它自身的变化量，而不依赖于它的绝对值时，可以尝试用差分代替绝对值，从而消除一个需要枚举的维度。
 
 > 这不是这道题的专属技巧。以后遇到 DP 中某个数值不断累加、但每次增加多少又完全不依赖当前数值的情况，就值得考虑这种变换。
+
+---
+
+2026/12/6
+P4137 Rmq Problem / mex
+复习了一下很久没写的 HH 的项链同类型题。
+这道题思路基本一样。
+首先，这道题可以用分块 / 可持久化线段树 AC，但是权值线段树也可以。
+设 lst[i] 为 i 最后一次出现的位置，则查询区间 [l, r] 就更新 lst[a[1 ~ r]]，按照询问的 r 离线排序可以做到均摊 O(1)，然后我们只需要找到最小的 x 使 lst[x] < l 即可。（不出现在 [l, r] 中，只在 [1, l - 1] 或 [r + 1, n]（后者 lst[x] = 0））。
+总结需求：
+1. 单点修改（新建 lst[x]）
+2. 线段树上二分
+在线段树上维护区间最小值，然后对于区间 [a, b]，如果 [a, mid] 最小值 < l，就递归左边，否则递归右边。
+#include <bits/stdc++.h>
+#define ls (u << 1)
+#define rs (u << 1 | 1)
+using namespace std;
+int n, q;
+int a[200005];
+int ans[200005];
+
+struct Que {
+    int l, r, id;
+    friend bool operator < (Que A, Que B) {
+        return A.r < B.r;
+    }
+} qu[200005];
+
+struct SegTree {
+    int l, r, w;
+} t[800005];
+
+void pushup(int u) {
+    t[u].w = min(t[ls].w, t[rs].w);
+}
+
+void build(int u, int l, int r) {
+    t[u].l = l;
+    t[u].r = r;
+    if (l == r) return;
+    int mid = (l + r) >> 1;
+    build(ls, l, mid);
+    build(rs, mid + 1, r);
+    pushup(u);
+}
+
+void update(int u, int x, int k) {
+    int l = t[u].l, r = t[u].r;
+    if (r < x || l > x) return;
+    if (l == r && r == x) {
+        t[u].w = k;
+        return;
+    }
+    update(ls, x, k);
+    update(rs, x, k);
+    pushup(u);
+}
+
+
+int query(int u, int x) { //找到第一个 lst[i] < x
+    int l = t[u].l, r = t[u].r;
+    if (l == r) return l;
+    if (t[ls].w < x) return query(ls, x);
+    return query(rs, x);
+}
+
+int main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cin >> n >> q;
+    build(1, 0, n);
+    for (int i = 1; i <= n; i++) {
+        cin >> a[i];
+    }
+    for (int i = 1; i <= q; i++) {
+        cin >> qu[i].l >> qu[i].r;
+        qu[i].id = i;
+    }
+    sort(qu + 1, qu + q + 1);
+    int p = 1;
+    for (int i = 1; i <= n; i++) {
+        if (a[i] <= n) update(1, a[i], i);
+        while (p <= q && qu[p].r == i) {
+            ans[qu[p].id] = query(1, qu[p].l);
+            p++;
+        }
+    }
+    for (int i = 1; i <= q; i++) cout << ans[i] << '\n';
+    return 0;
+}
+AC!
