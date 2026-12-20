@@ -7077,3 +7077,91 @@ int main() {
     return 0;
 }
 AC!
+
+---
+
+2026/12/20
+P4556 【模板】线段树合并 / [Vani 有约会] 雨天的尾巴
+正如题面的标题一样，这是一道模板题
+我们考虑进行树上差分，x ~ y 发放 z 就是 1 ~ x 发一份，1 ~ y 发一份，1 ~ lca 撤一份，1 ~ fa[lca] 撤一份，然后我们对每个节点维护一棵权值线段树，记录区间中最大的出现次数。
+
+因为是树上差分，所以一个节点维护的信息实际上是子树里面维护的信息之和，于是我们就要用到线段树合并了。一般情况下，线段树是满的（也就是左节点 u * 2 右节点 u * 2 + 1 的那种），这时你把线段树的数据导出来然后相加再重建一棵树，也就是推倒重建，就算是比较快的方法了。问题在于由于这道题我们对于每个节点都开个线段树显然不现实，而且有大量的空间浪费（有很多粮食发不到）所以我们会用到动态开点线段树。动态开点线段树导出重建就有些不妙了。
+
+这正是线段树合并的用武之地，其过程是对于一个节点，若是叶子节点直接合并，否则考虑左节点，假如我们是把 B 树合并到 A 树上，那么如果 B 树没有左节点，那么直接跳过（相当于左半部分 + 0），如果 A 树没有则直接将树枝接在 B 树左节点上。如果都有就进去递归。右子树同理。
+
+如果你写的 merge 代码返回的是合并后的根的话，那么函数体将非常优美，如下：
+
+int merge(int u, int v, int l, int r) { //线段树合并，将 v 合并到 u 上，返回合并后的根
+    if (!u) return v;
+    if (!v) return u;
+    if (l == r) {
+        t[u].mx += t[v].mx;
+        return u;
+    }
+    int mid = (l + r) >> 1;
+    t[u].ls = merge(t[u].ls, t[v].ls, l, mid);
+    t[u].rs = merge(t[u].rs, t[v].rs, mid + 1, r);
+    pushup(u);
+    return u;
+}
+
+A 没有孩子和 B 没有孩子的处理逻辑刚好是：
+if (!u) return v;
+if (!v) return u;
+
+因为只有两棵树的共有部分会进入搜索，所以说线段树合并的复杂度就是 O(重叠部分)，在这种题里非常之优秀。
+
+需要注意的是，线段树合并是一种破坏性合并，B 树合到 A 树后你就无法再对原来的 B 树单独进行修改了，不过在这道题里面一个节点的数据只从子树来，子树的信息被儿子整理好了，所以一个节点只合并亲儿子的就可以，被合并过的就不需要再用了。
+
+Main() :
+int main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cin >> n >> m;
+    for (int i = 1; i < n; i++) {
+        int u, v;
+        cin >> u >> v;
+        g[u].push_back(v);
+        g[v].push_back(u);
+    }
+    //LCA 预处理
+    dfs(1, 0);
+    //加事件
+    for (int i = 1; i <= m; i++) {
+        int u, v, w;
+        cin >> u >> v >> w;
+        int l = lca(u, v);
+        //树上差分
+        eve[u].push_back({w, 1});
+        eve[v].push_back({w, 1});
+        eve[l].push_back({w, -1});
+        if (fa[l][0]) eve[fa[l][0]].push_back({w, -1});
+    }
+    for (int i = n - 1; i >= 0; i--) { //后序遍历
+        int u = ord[i];
+        for (int v : g[u]) { //线段树合并
+            rt[u] = merge(rt[u], rt[v], 1, 100000);
+            rt[v] = 0;
+        }
+        for (pii e : eve[u]) { //枚举事件
+            rt[u] = update(rt[u], 1, 100000, e.first, e.second);
+        }
+        ans[u] = query(rt[u], 1, 100000); //计算答案
+    }
+
+    for (int i = 1; i <= n; i++) cout << ans[i] << '\n';
+    return 0;
+}
+
+Dfs:
+void dfs(int u, int f) { //LCA 的预处理
+    ord.push_back(u);
+    fa[u][0] = f;
+    dep[u] = dep[f] + 1;
+    for (int i = 1; i < 20; i++) {
+        fa[u][i] = fa[fa[u][i - 1]][i - 1];
+    }
+    for (int v : g[u]) if (v != f) dfs(v, u);
+}
+
+AC!
