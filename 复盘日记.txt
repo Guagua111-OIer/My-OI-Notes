@@ -7165,3 +7165,58 @@ void dfs(int u, int f) { //LCA 的预处理
 }
 
 AC!
+
+---
+
+2026/12/21
+ABC489 E - Two Santas
+非非非常的绕啊
+赛时确实想到了是离线排序后用树状数组，但是考虑不周全，瘁掉了
+我们发现我们可以计算出每个计划对应的区间，然后我们可以依次计算出其空缺 [l, r]。如果说空缺是两个区间，我们存储其补集 [r, l]。两个计划如果说空缺都是普通区间且不交，或者一个空缺包含另一个的补集，就满足要求。
+不交的条件是 L >= l 且 L >= r，按照 l 倒序排序后，可以用树状数组解决：
+for (int i = 1; i <= n; i++) {
+    if (a[i].op) continue;
+    ans += query(m - a[i].r);
+    update(m - a[i].l + 1);
+}
+//用 m 减是因为我们要求 L >= r，查询后缀和要反转下标
+包含就是 L >= l 且 r <= R
+for (int i = 1; i <= n; i++) {
+    if (a[i].op) ans += query(a[i].r);
+    else update(a[i].r);
+}
+Main() :
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cin >> n >> m;
+    for (int i = 1; i <= n; i++) {
+        cin >> s[i] >> len[i];
+        int r = s[i] + len[i] - 1;
+        if (r > m) r -= m;
+        if (r < s[i]) {
+            a[i] = {r + 1, s[i] - 1, 0};
+        } else if (s[i] == 1) {
+            a[i] = {r + 1, m, 0};
+        } else if (r == m) {
+            a[i] = {1, s[i] - 1, 0};
+        } else {
+            a[i] = {s[i], r, 1};
+        }
+    }
+    int ans = 0;
+    sort(a + 1, a + n + 1);
+    for (int i = 1; i <= n; i++) {
+        if (a[i].op) continue;
+        ans += query(m - a[i].r);
+        update(m - a[i].l + 1);
+    }
+    memset(t, 0, sizeof(t));
+    for (int i = 1; i <= n; i++) {
+        if (a[i].op) ans += query(a[i].r);
+        else update(a[i].r);
+    }
+    cout << ans;
+    return 0;
+}
+AC!
